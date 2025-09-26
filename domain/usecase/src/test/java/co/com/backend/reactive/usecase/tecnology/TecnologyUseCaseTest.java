@@ -81,4 +81,84 @@ class TecnologyUseCaseTest {
         verify(repository).findByName("Elixir");
         verify(repository).save(any(Tecnology.class));
     }
+
+    @Test
+    void findById_ok_whenTecnologyExists() {
+        Long id = 1L;
+        Tecnology expectedTecnology = Tecnology.builder()
+                .id(id)
+                .name("Spring Boot")
+                .description("Java framework for building applications")
+                .build();
+
+        when(repository.findById(id)).thenReturn(Mono.just(expectedTecnology));
+
+        StepVerifier.create(useCase.findById(id))
+                .assertNext(tecnology -> {
+                    assert tecnology.getId().equals(id);
+                    assert tecnology.getName().equals("Spring Boot");
+                    assert tecnology.getDescription().equals("Java framework for building applications");
+                })
+                .verifyComplete();
+
+        verify(repository).findById(id);
+    }
+
+    @Test
+    void findById_error_whenTecnologyNotFound() {
+        Long id = 999L;
+
+        when(repository.findById(id)).thenReturn(Mono.empty());
+
+        StepVerifier.create(useCase.findById(id))
+                .expectErrorMatches(ex -> ex instanceof IllegalArgumentException
+                        && TecnologyError.NOT_FOUND.getMessage().equals(ex.getMessage()))
+                .verify();
+
+        verify(repository).findById(id);
+    }
+
+    @Test
+    void findById_error_whenIdIsNull() {
+        StepVerifier.create(useCase.findById(null))
+                .expectErrorMatches(ex -> ex instanceof IllegalArgumentException
+                        && TecnologyError.INVALID_ID.getMessage().equals(ex.getMessage()))
+                .verify();
+
+        verify(repository, never()).findById(any());
+    }
+
+    @Test
+    void findById_error_whenIdIsZero() {
+        StepVerifier.create(useCase.findById(0L))
+                .expectErrorMatches(ex -> ex instanceof IllegalArgumentException
+                        && TecnologyError.INVALID_ID.getMessage().equals(ex.getMessage()))
+                .verify();
+
+        verify(repository, never()).findById(any());
+    }
+
+    @Test
+    void findById_error_whenIdIsNegative() {
+        StepVerifier.create(useCase.findById(-1L))
+                .expectErrorMatches(ex -> ex instanceof IllegalArgumentException
+                        && TecnologyError.INVALID_ID.getMessage().equals(ex.getMessage()))
+                .verify();
+
+        verify(repository, never()).findById(any());
+    }
+
+    @Test
+    void findById_error_whenRepositoryFails() {
+        Long id = 1L;
+        RuntimeException repositoryError = new RuntimeException("Database connection failed");
+
+        when(repository.findById(id)).thenReturn(Mono.error(repositoryError));
+
+        StepVerifier.create(useCase.findById(id))
+                .expectError(RuntimeException.class)
+                .verify();
+
+        verify(repository).findById(id);
+    }
 }

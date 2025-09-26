@@ -12,6 +12,7 @@ import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
@@ -88,7 +89,38 @@ public class OpenApiConfig {
                                                             .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse"))))))
                     );
 
+            PathItem getTecnologyByIdPath = new PathItem()
+                    .get(new Operation()
+                            .operationId("getTecnologyById")
+                            .tags(List.of("Tecnology"))
+                            .summary("Get technology by ID")
+                            .description("Retrieve a specific technology by its unique identifier")
+                            .addParametersItem(new Parameter()
+                                    .name("id")
+                                    .in("path")
+                                    .required(true)
+                                    .description("Technology ID")
+                                    .schema(new IntegerSchema().format("int64")))
+                            .responses(new ApiResponses()
+                                    .addApiResponse("200", new ApiResponse()
+                                            .description("Technology found successfully")
+                                            .content(new Content().addMediaType("application/json",
+                                                    new io.swagger.v3.oas.models.media.MediaType()
+                                                            .schema(new Schema<>().$ref("#/components/schemas/TecnologySuccessResponse")))))
+                                    .addApiResponse("400", new ApiResponse()
+                                            .description("Invalid technology ID format")
+                                            .content(new Content().addMediaType("application/json",
+                                                    new io.swagger.v3.oas.models.media.MediaType()
+                                                            .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse")))))
+                                    .addApiResponse("404", new ApiResponse()
+                                            .description("Technology not found")
+                                            .content(new Content().addMediaType("application/json",
+                                                    new io.swagger.v3.oas.models.media.MediaType()
+                                                            .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse"))))))
+                    );
+
             openApi.path("/api/v1/technologies", saveTecnologyPath);
+            openApi.path("/api/v1/technologies/{id}", getTecnologyByIdPath);
         };
     }
 }

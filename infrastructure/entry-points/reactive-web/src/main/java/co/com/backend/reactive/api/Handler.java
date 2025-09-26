@@ -24,18 +24,40 @@ public class Handler {
         return request.bodyToMono(TecnologyRequest.class)
                 .map(mapper::toDomain)
                 .flatMap(tecnologyUseCase::save)
-        .map(mapper::toResponse)
-        .flatMap(tecnology -> {
-            BaseResponse<TecnologyResponse> body = BaseResponse.<TecnologyResponse>builder()
-                .status(200)
-                .message("Success")
-                .path(request.path())
-                .timestamp(LocalDateTime.now())
-                .data(tecnology)
-                .build();
-            return ServerResponse.ok()
-                        .contentType(MediaType.APPLICATION_JSON)
-            .bodyValue(body);
-        });
+                .map(mapper::toResponse)
+                .flatMap(tecnology -> {
+                    BaseResponse<TecnologyResponse> body = BaseResponse.<TecnologyResponse>builder()
+                            .status(200)
+                            .message("Success")
+                            .path(request.path())
+                            .timestamp(LocalDateTime.now())
+                            .data(tecnology)
+                            .build();
+                    return ServerResponse.ok()
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .bodyValue(body);
+                });
+    }
+
+    public Mono<ServerResponse> getTecnologyById(ServerRequest request) {
+        String idTecnology = request.pathVariable("id");
+        
+        return Mono.fromCallable(() -> Long.parseLong(idTecnology))
+                .onErrorMap(NumberFormatException.class, 
+                    ex -> new IllegalArgumentException("Invalid technology ID format"))
+                .flatMap(tecnologyUseCase::findById)
+                .map(mapper::toResponse)
+                .flatMap(tecnology -> {
+                    BaseResponse<TecnologyResponse> body = BaseResponse.<TecnologyResponse>builder()
+                            .status(200)
+                            .message("Technology found successfully")
+                            .path(request.path())
+                            .timestamp(LocalDateTime.now())
+                            .data(tecnology)
+                            .build();
+                    return ServerResponse.ok()
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .bodyValue(body);
+                });
     }
 }

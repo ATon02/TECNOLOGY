@@ -5,5 +5,5 @@ import reactor.core.publisher.Mono;
 
 public interface ITecnologyUseCase {
     Mono<Tecnology> save(Tecnology tecnology);
-
+    Mono<Tecnology> findById(Long id);
 }
