@@ -59,6 +59,12 @@ public class OpenApiConfig {
                             .addProperty("path", new StringSchema())
                             .addProperty("timestamp", new StringSchema().format("date-time"))
                             .addProperty("data", new Schema<>().$ref("#/components/schemas/TecnologyResponse")))
+                    .addSchemas("TecnologyListSuccessResponse", new Schema<BaseResponse<List<TecnologyResponse>>>()
+                            .addProperty("status", new IntegerSchema().format("int32"))
+                            .addProperty("message", new StringSchema())
+                            .addProperty("path", new StringSchema())
+                            .addProperty("timestamp", new StringSchema().format("date-time"))
+                            .addProperty("data", new Schema<>().type("array").items(new Schema<>().$ref("#/components/schemas/TecnologyResponse"))))
                     .addSchemas("ErrorResponse", new Schema<ErrorResponse>()
                             .addProperty("status", new IntegerSchema().format("int32"))
                             .addProperty("message", new StringSchema())
@@ -119,8 +125,35 @@ public class OpenApiConfig {
                                                             .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse"))))))
                     );
 
+            PathItem getTecnologiesByIdsPath = new PathItem()
+                    .get(new Operation()
+                            .operationId("getTecnologiesByIds")
+                            .tags(List.of("Tecnology"))
+                            .summary("Get technologies by IDs")
+                            .description("Retrieve multiple technologies by their unique identifiers passed as query parameters")
+                            .addParametersItem(new Parameter()
+                                    .name("ids")
+                                    .in("query")
+                                    .required(true)
+                                    .description("Comma-separated list of technology IDs (e.g., 1,2,3)")
+                                    .schema(new StringSchema())
+                                    .example("1,2,3"))
+                            .responses(new ApiResponses()
+                                    .addApiResponse("200", new ApiResponse()
+                                            .description("Technologies found successfully")
+                                            .content(new Content().addMediaType("application/json",
+                                                    new io.swagger.v3.oas.models.media.MediaType()
+                                                            .schema(new Schema<>().$ref("#/components/schemas/TecnologyListSuccessResponse")))))
+                                    .addApiResponse("400", new ApiResponse()
+                                            .description("Invalid ID format or missing IDs parameter")
+                                            .content(new Content().addMediaType("application/json",
+                                                    new io.swagger.v3.oas.models.media.MediaType()
+                                                            .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse"))))))
+                    );
+
             openApi.path("/api/v1/technologies", saveTecnologyPath);
             openApi.path("/api/v1/technologies/{id}", getTecnologyByIdPath);
+            openApi.path("/api/v1/technologies/batch", getTecnologiesByIdsPath);
         };
     }
 }

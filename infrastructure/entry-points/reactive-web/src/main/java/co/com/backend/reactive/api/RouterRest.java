@@ -14,6 +14,7 @@ public class RouterRest {
     @Bean
     public RouterFunction<ServerResponse> routerFunction(Handler handler) {
         return route(POST("/api/v1/technologies"), handler::saveTecnology)
+                .andRoute(GET("/api/v1/technologies/batch"), handler::getTecnologiesByIds)
                 .andRoute(GET("/api/v1/technologies/{id}"), handler::getTecnologyById);
     }
 }

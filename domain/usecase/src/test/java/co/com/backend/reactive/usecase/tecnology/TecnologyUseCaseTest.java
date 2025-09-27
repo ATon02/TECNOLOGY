@@ -8,8 +8,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
+
+import java.util.Arrays;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -160,5 +164,97 @@ class TecnologyUseCaseTest {
                 .verify();
 
         verify(repository).findById(id);
+    }
+
+    @Test
+    void findByIds_ok_whenTecnologiesExist() {
+        List<Long> ids = Arrays.asList(1L, 2L, 3L);
+        Tecnology tech1 = Tecnology.builder().id(1L).name("Spring Boot").description("Java framework").build();
+        Tecnology tech2 = Tecnology.builder().id(2L).name("React").description("JavaScript library").build();
+        Tecnology tech3 = Tecnology.builder().id(3L).name("Docker").description("Container platform").build();
+
+        when(repository.findByIds(ids)).thenReturn(Flux.just(tech1, tech2, tech3));
+
+        StepVerifier.create(useCase.findByIds(ids))
+                .expectNext(tech1)
+                .expectNext(tech2)
+                .expectNext(tech3)
+                .verifyComplete();
+
+        verify(repository).findByIds(ids);
+    }
+
+    @Test
+    void findByIds_ok_whenSomeIdsNotFound() {
+        List<Long> ids = Arrays.asList(1L, 999L, 2L);
+        Tecnology tech1 = Tecnology.builder().id(1L).name("Spring Boot").description("Java framework").build();
+        Tecnology tech2 = Tecnology.builder().id(2L).name("React").description("JavaScript library").build();
+
+        when(repository.findByIds(ids)).thenReturn(Flux.just(tech1, tech2));
+
+        StepVerifier.create(useCase.findByIds(ids))
+                .expectNext(tech1)
+                .expectNext(tech2)
+                .verifyComplete();
+
+        verify(repository).findByIds(ids);
+    }
+
+    @Test
+    void findByIds_error_whenIdsListIsNull() {
+        StepVerifier.create(useCase.findByIds(null))
+                .expectErrorMatches(ex -> ex instanceof IllegalArgumentException
+                        && TecnologyError.INVALID_ID.getMessage().equals(ex.getMessage()))
+                .verify();
+
+        verify(repository, never()).findByIds(any());
+    }
+
+    @Test
+    void findByIds_error_whenIdsListIsEmpty() {
+        StepVerifier.create(useCase.findByIds(Arrays.asList()))
+                .expectErrorMatches(ex -> ex instanceof IllegalArgumentException
+                        && TecnologyError.INVALID_ID.getMessage().equals(ex.getMessage()))
+                .verify();
+
+        verify(repository, never()).findByIds(any());
+    }
+
+    @Test
+    void findByIds_error_whenContainsNullId() {
+        List<Long> ids = Arrays.asList(1L, null, 2L);
+
+        StepVerifier.create(useCase.findByIds(ids))
+                .expectErrorMatches(ex -> ex instanceof IllegalArgumentException
+                        && TecnologyError.INVALID_ID.getMessage().equals(ex.getMessage()))
+                .verify();
+
+        verify(repository, never()).findByIds(any());
+    }
+
+    @Test
+    void findByIds_error_whenContainsInvalidId() {
+        List<Long> ids = Arrays.asList(1L, 0L, 2L);
+
+        StepVerifier.create(useCase.findByIds(ids))
+                .expectErrorMatches(ex -> ex instanceof IllegalArgumentException
+                        && TecnologyError.INVALID_ID.getMessage().equals(ex.getMessage()))
+                .verify();
+
+        verify(repository, never()).findByIds(any());
+    }
+
+    @Test
+    void findByIds_error_whenRepositoryFails() {
+        List<Long> ids = Arrays.asList(1L, 2L);
+        RuntimeException repositoryError = new RuntimeException("Database connection failed");
+
+        when(repository.findByIds(ids)).thenReturn(Flux.error(repositoryError));
+
+        StepVerifier.create(useCase.findByIds(ids))
+                .expectError(RuntimeException.class)
+                .verify();
+
+        verify(repository).findByIds(ids);
     }
 }

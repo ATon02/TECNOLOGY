@@ -7,7 +7,10 @@ import co.com.backend.reactive.r2dbc.helper.ReactiveAdapterOperations;
 import co.com.backend.reactive.r2dbc.repository.TecnologyR2dbcRepository;
 import org.reactivecommons.utils.ObjectMapper;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.util.List;
 
 @Repository
 public class TecnologyR2dbcRepositoryAdapter extends ReactiveAdapterOperations<
@@ -34,5 +37,10 @@ public class TecnologyR2dbcRepositoryAdapter extends ReactiveAdapterOperations<
     @Override
     public Mono<Tecnology> findById(Long id) {
         return repository.findById(id).map(this::toEntity);
+    }
+
+    @Override
+    public Flux<Tecnology> findByIds(List<Long> ids) {
+        return repository.findAllById(ids).map(this::toEntity);
     }
 }

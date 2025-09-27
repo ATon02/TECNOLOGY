@@ -13,6 +13,9 @@ import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
 import reactor.core.publisher.Mono;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -54,6 +57,36 @@ public class Handler {
                             .path(request.path())
                             .timestamp(LocalDateTime.now())
                             .data(tecnology)
+                            .build();
+                    return ServerResponse.ok()
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .bodyValue(body);
+                });
+    }
+
+    public Mono<ServerResponse> getTecnologiesByIds(ServerRequest request) {
+        String idsParam = request.queryParam("ids").orElse("");
+        return Mono.fromCallable(() -> {
+                    if (idsParam.isEmpty()) {
+                        throw new IllegalArgumentException("IDs parameter is required");
+                    }
+                    return Arrays.stream(idsParam.split(","))
+                            .map(String::trim)
+                            .map(Long::parseLong)
+                            .collect(Collectors.toList());
+                })
+                .onErrorMap(NumberFormatException.class, 
+                    ex -> new IllegalArgumentException("Invalid ID format in parameters"))
+                .flatMapMany(tecnologyUseCase::findByIds)
+                .map(mapper::toResponse)
+                .collectList()
+                .flatMap(technologies -> {
+                    BaseResponse<List<TecnologyResponse>> body = BaseResponse.<List<TecnologyResponse>>builder()
+                            .status(200)
+                            .message("Technologies found successfully")
+                            .path(request.path())
+                            .timestamp(LocalDateTime.now())
+                            .data(technologies)
                             .build();
                     return ServerResponse.ok()
                             .contentType(MediaType.APPLICATION_JSON)

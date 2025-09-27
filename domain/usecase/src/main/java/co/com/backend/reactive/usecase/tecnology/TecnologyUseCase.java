@@ -3,9 +3,12 @@ package co.com.backend.reactive.usecase.tecnology;
 import co.com.backend.reactive.model.tecnology.Tecnology;
 import co.com.backend.reactive.model.tecnology.gateways.TecnologyRepository;
 import lombok.RequiredArgsConstructor;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import co.com.backend.reactive.usecase.tecnology.utils.TecnologyValidator;
 import co.com.backend.reactive.usecase.tecnology.enums.TecnologyError;
+
+import java.util.List;
 @RequiredArgsConstructor
 public class TecnologyUseCase implements ITecnologyUseCase {
     
@@ -27,5 +30,17 @@ public class TecnologyUseCase implements ITecnologyUseCase {
         }
         return tecnologyRepository.findById(id)
             .switchIfEmpty(Mono.error(new IllegalArgumentException(TecnologyError.NOT_FOUND.getMessage())));
+    }
+
+    @Override
+    public Flux<Tecnology> findByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Flux.error(new IllegalArgumentException(TecnologyError.INVALID_ID.getMessage()));
+        }
+        boolean hasInvalidIds = ids.stream().anyMatch(id -> id == null || id <= 0);
+        if (hasInvalidIds) {
+            return Flux.error(new IllegalArgumentException(TecnologyError.INVALID_ID.getMessage()));
+        }
+        return tecnologyRepository.findByIds(ids);
     }
 }
