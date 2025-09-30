@@ -43,4 +43,9 @@ public class TecnologyR2dbcRepositoryAdapter extends ReactiveAdapterOperations<
     public Flux<Tecnology> findByIds(List<Long> ids) {
         return repository.findAllById(ids).map(this::toEntity);
     }
+
+    @Override
+    public Mono<Void> deleteTecnologiesByIds(List<Long> ids) {
+        return repository.deleteAllById(ids).then();
+    }
 }

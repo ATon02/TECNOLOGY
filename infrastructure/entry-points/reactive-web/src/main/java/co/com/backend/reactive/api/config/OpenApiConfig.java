@@ -151,9 +151,41 @@ public class OpenApiConfig {
                                                             .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse"))))))
                     );
 
+            PathItem deleteTecnologiesByIdsPath = new PathItem()
+                    .delete(new Operation()
+                            .operationId("deleteTecnologiesByIds")
+                            .tags(List.of("Tecnology"))
+                            .summary("Delete technologies by IDs")
+                            .description("Delete multiple technologies by their unique identifiers passed as query parameters")
+                            .addParametersItem(new Parameter()
+                                    .name("ids")
+                                    .in("query")
+                                    .required(true)
+                                    .description("Comma-separated list of technology IDs to delete (e.g., 1,2,3)")
+                                    .schema(new StringSchema())
+                                    .example("1,2,3"))
+                            .responses(new ApiResponses()
+                                    .addApiResponse("200", new ApiResponse()
+                                            .description("Technologies deleted successfully")
+                                            .content(new Content().addMediaType("application/json",
+                                                    new io.swagger.v3.oas.models.media.MediaType()
+                                                            .schema(new Schema<BaseResponse<Void>>()
+                                                                    .addProperty("status", new IntegerSchema().format("int32"))
+                                                                    .addProperty("message", new StringSchema())
+                                                                    .addProperty("path", new StringSchema())
+                                                                    .addProperty("timestamp", new StringSchema().format("date-time"))
+                                                                    .addProperty("data", new Schema<>().type("null"))))))
+                                    .addApiResponse("400", new ApiResponse()
+                                            .description("Invalid ID format or missing IDs parameter")
+                                            .content(new Content().addMediaType("application/json",
+                                                    new io.swagger.v3.oas.models.media.MediaType()
+                                                            .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse"))))))
+                    );
+
             openApi.path("/api/v1/technologies", saveTecnologyPath);
             openApi.path("/api/v1/technologies/{id}", getTecnologyByIdPath);
             openApi.path("/api/v1/technologies/batch", getTecnologiesByIdsPath);
+            openApi.path("/api/v1/technologies", deleteTecnologiesByIdsPath);
         };
     }
 }

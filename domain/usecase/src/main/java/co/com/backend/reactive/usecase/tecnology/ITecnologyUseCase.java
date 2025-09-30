@@ -10,4 +10,6 @@ public interface ITecnologyUseCase {
     Mono<Tecnology> save(Tecnology tecnology);
     Mono<Tecnology> findById(Long id);
     Flux<Tecnology> findByIds(List<Long> ids);
+    Mono<Void> deleteTecnologiesByIds(List<Long> ids);
+
 }

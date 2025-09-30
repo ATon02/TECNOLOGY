@@ -43,4 +43,16 @@ public class TecnologyUseCase implements ITecnologyUseCase {
         }
         return tecnologyRepository.findByIds(ids);
     }
+
+    @Override
+    public Mono<Void> deleteTecnologiesByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Mono.error(new IllegalArgumentException(TecnologyError.INVALID_ID.getMessage()));
+        }
+        boolean hasInvalidIds = ids.stream().anyMatch(id -> id == null || id <= 0);
+        if (hasInvalidIds) {
+            return Mono.error(new IllegalArgumentException(TecnologyError.INVALID_ID.getMessage()));
+        }
+        return tecnologyRepository.deleteTecnologiesByIds(ids);
+    }
 }
