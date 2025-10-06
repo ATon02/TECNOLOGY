@@ -1,5 +1,7 @@
 package co.com.backend.reactive.api;
 
+import co.com.backend.reactive.api.exceptions.BusinessExceptionHandler;
+import co.com.backend.reactive.usecase.tecnology.exceptions.BusinessException;
 import org.springframework.boot.autoconfigure.web.WebProperties;
 import org.springframework.boot.autoconfigure.web.reactive.error.AbstractErrorWebExceptionHandler;
 import org.springframework.boot.web.reactive.error.ErrorAttributes;
@@ -17,6 +19,7 @@ import org.springframework.web.reactive.function.server.ServerResponse;
 
 import co.com.backend.reactive.api.dtos.response.ErrorResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.reactive.resource.NoResourceFoundException;
 import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
@@ -44,8 +47,10 @@ public class GlobalExceptionHandler extends AbstractErrorWebExceptionHandler {
         log.error("Ocurrió un error, en solicitud: {}",request.toString());
 
         HttpStatus status;
-        if (error instanceof IllegalArgumentException) {
+        if (error instanceof BusinessExceptionHandler || error instanceof BusinessException) {
             status = HttpStatus.BAD_REQUEST;
+        } else if (error instanceof NoResourceFoundException) {
+            status = HttpStatus.NOT_FOUND;
         } else {
             status = HttpStatus.INTERNAL_SERVER_ERROR;
         }

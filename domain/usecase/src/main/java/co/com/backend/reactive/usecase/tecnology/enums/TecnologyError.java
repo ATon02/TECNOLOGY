@@ -6,8 +6,9 @@ public enum TecnologyError {
     DESCRIPTION_REQUIRED("Description is required"),
     DESCRIPTION_TOO_LONG("Description must not exceed 90 characters"),
     NAME_ALREADY_EXISTS("Technology name already exists"),
-    INVALID_ID("Invalid technology ID"),
-    NOT_FOUND("Technology not found");
+    INVALID_ID("Invalid technology ID format"),
+    NOT_FOUND("Technology not found"),
+    IDs_REQUIRED("IDs parameter is required");
 
     private final String message;
 

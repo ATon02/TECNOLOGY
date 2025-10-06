@@ -3,9 +3,12 @@ package co.com.backend.reactive.api;
 import co.com.backend.reactive.api.dtos.request.TecnologyRequest;
 import co.com.backend.reactive.api.dtos.response.BaseResponse;
 import co.com.backend.reactive.api.dtos.response.TecnologyResponse;
+import co.com.backend.reactive.api.helper.ConstHandler;
+import co.com.backend.reactive.api.helper.ValidatorRequest;
 import co.com.backend.reactive.api.mapper.TecnologyMapper;
-import co.com.backend.reactive.model.tecnology.Tecnology;
 import co.com.backend.reactive.usecase.tecnology.ITecnologyUseCase;
+import co.com.backend.reactive.usecase.tecnology.enums.TecnologyError;
+import co.com.backend.reactive.usecase.tecnology.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -22,9 +25,11 @@ import java.util.stream.Collectors;
 public class Handler {
     private final ITecnologyUseCase tecnologyUseCase;
     private final TecnologyMapper mapper;
+    private final ValidatorRequest validatorRequest;
 
     public Mono<ServerResponse> saveTecnology(ServerRequest request) {
         return request.bodyToMono(TecnologyRequest.class)
+                .doOnNext(validatorRequest::validateDTO)
                 .map(mapper::toDomain)
                 .flatMap(tecnologyUseCase::save)
                 .map(mapper::toResponse)
@@ -43,11 +48,10 @@ public class Handler {
     }
 
     public Mono<ServerResponse> getTecnologyById(ServerRequest request) {
-        String idTecnology = request.pathVariable("id");
-        
+        String idTecnology = request.pathVariable(ConstHandler.Id_PARAM.getParameterName());
         return Mono.fromCallable(() -> Long.parseLong(idTecnology))
                 .onErrorMap(NumberFormatException.class, 
-                    ex -> new IllegalArgumentException("Invalid technology ID format"))
+                    ex -> new BusinessException(TecnologyError.INVALID_ID.getMessage()))
                 .flatMap(tecnologyUseCase::findById)
                 .map(mapper::toResponse)
                 .flatMap(tecnology -> {
@@ -65,10 +69,10 @@ public class Handler {
     }
 
     public Mono<ServerResponse> getTecnologiesByIds(ServerRequest request) {
-        String idsParam = request.queryParam("ids").orElse("");
+        String idsParam = request.queryParam(ConstHandler.IDs_PARAM.getParameterName()).orElse(ConstHandler.IDs_PARAM.getDefaultValue());
         return Mono.fromCallable(() -> {
                     if (idsParam.isEmpty()) {
-                        throw new IllegalArgumentException("IDs parameter is required");
+                        throw new BusinessException(TecnologyError.IDs_REQUIRED.getMessage());
                     }
                     return Arrays.stream(idsParam.split(","))
                             .map(String::trim)
@@ -76,7 +80,7 @@ public class Handler {
                             .collect(Collectors.toList());
                 })
                 .onErrorMap(NumberFormatException.class, 
-                    ex -> new IllegalArgumentException("Invalid ID format in parameters"))
+                    ex -> new BusinessException(TecnologyError.INVALID_ID.getMessage()))
                 .flatMapMany(tecnologyUseCase::findByIds)
                 .map(mapper::toResponse)
                 .collectList()
@@ -95,10 +99,10 @@ public class Handler {
     }
 
     public Mono<ServerResponse> deleteTecnologyByIds(ServerRequest request) {
-        String idsParam = request.queryParam("ids").orElse("");
+        String idsParam = request.queryParam(ConstHandler.IDs_PARAM.getParameterName()).orElse(ConstHandler.IDs_PARAM.getDefaultValue());
         return Mono.fromCallable(() -> {
                     if (idsParam.isEmpty()) {
-                        throw new IllegalArgumentException("IDs parameter is required");
+                        throw new BusinessException(TecnologyError.IDs_REQUIRED.getMessage());
                     }
                     return Arrays.stream(idsParam.split(","))
                             .map(String::trim)
@@ -106,7 +110,7 @@ public class Handler {
                             .collect(Collectors.toList());
                 })
                 .onErrorMap(NumberFormatException.class, 
-                    ex -> new IllegalArgumentException("Invalid ID format in parameters"))
+                    ex -> new BusinessException(TecnologyError.INVALID_ID.getMessage()))
                 .flatMap(tecnologyUseCase::deleteTecnologiesByIds)
                 .then(Mono.defer(() -> {
                     BaseResponse<Void> body = BaseResponse.<Void>builder()
